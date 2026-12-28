@@ -533,6 +533,11 @@ class KlasifikasiAi
 
             return null;
         }
+        //baris hari ini 24-12-2026
+        $limiter = \Illuminate\Support\Facades\RateLimiter::class;
+        while (! $limiter::attempt('gemini', 10, fn () => true, 60)) {
+            sleep(max(1, $limiter::availableIn('gemini')));
+        }
         $respons = $request->post($endpoint, $payload);
         if (! $respons->successful()) {
             $kuota->catatBiaya(null);
@@ -545,6 +550,7 @@ class KlasifikasiAi
         }
         $kuota->catatBiaya($respons->json('usage'));
         $konten = $respons->json('choices.0.message.content');
+        $konten = is_string($konten) ? preg_replace('/^\s*```(?:json)?\s*|\s*```\s*$/i', '', $konten) : $konten;
 
         return is_string($konten) && trim($konten) !== '' ? trim($konten) : null;
     }
